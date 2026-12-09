@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Data cache (rebuildable via scripts/prepare_data.py)
+data/raw/
+data/processed/
+data/models/
+
+# Tooling
+.pytest_cache/
+.pytest_tmp/
+pytest-cache-files-*/
+.test_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+tmp*/
+.chrome/
+.tmp*/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

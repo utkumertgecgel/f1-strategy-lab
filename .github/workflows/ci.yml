@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    env:
+      # Keep joblib/loky single-process: the model fits in well under a second
+      # and worker processes only add startup cost (and sandbox failures).
+      LOKY_MAX_CPU_COUNT: "1"
+      OMP_NUM_THREADS: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Lint with ruff
+        run: |
+          pip install ruff
+          ruff check src scripts tests app.py
+
+      - name: Check formatting
+        run: |
+          ruff format --check src scripts tests app.py
+
+      - name: Import the app (catches syntax and import errors early)
+        run: python -c "import ast, pathlib; ast.parse(pathlib.Path('app.py').read_text(encoding='utf-8'))"
+
+      - name: Run tests
+        run: pytest -q --basetemp=.pytest_tmp
+
+      - name: Verify the pipeline imports cleanly
+        run: |
+          python -c "from src.openf1 import OpenF1Client; from src.race_data import load_race"
+          python -c "from src.degradation import fit_compound_pace, benchmark_stint_models"
+          python -c "from src.strategy import simulate, candidate_strategies"
